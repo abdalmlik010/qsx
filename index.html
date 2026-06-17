@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>وفاق - Wifaq</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app-container" id="app">
+
+  <!-- HEADER -->
+  <header class="app-header" id="appHeader">
+    <div class="logo">
+      <i class="fa-regular fa-handshake"></i>
+      <span data-i18n="appName">وفاق</span>
+    </div>
+    <div class="header-actions">
+      <button onclick="showScreen('support')" aria-label="support">
+        <i class="fa-solid fa-headset"></i>
+      </button>
+      <button onclick="toggleNotifPanel()" aria-label="notifications">
+        <i class="fa-regular fa-bell"></i>
+        <span class="notif-badge" id="notifBadge"></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- NOTIF PANEL -->
+  <div class="notif-overlay" id="notifOverlay" onclick="closeNotifPanel()"></div>
+  <div class="notif-panel" id="notifPanel">
+    <div class="notif-header">
+      <h3 data-i18n="notifications">الإشعارات</h3>
+      <button onclick="closeNotifPanel()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="notif-list" id="notifList"></div>
+  </div>
+
+  <!-- CONTACT SHEET -->
+  <div class="contact-overlay" id="contactOverlay" onclick="closeContactSheet()"></div>
+  <div class="contact-sheet" id="contactSheet">
+    <div class="cs-header">
+      <h3 data-i18n="contactsTitle">جهات الاتصال</h3>
+      <button onclick="closeContactSheet()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="contact-list" id="contactList"></div>
+  </div>
+
+  <!-- CONFIRM DIALOG -->
+  <div class="dialog-overlay" id="dialogOverlay">
+    <div class="dialog-box">
+      <h4 id="dialogTitle">تأكيد</h4>
+      <p id="dialogMsg">هل أنت متأكد؟</p>
+      <div class="dialog-actions">
+        <button class="dialog-cancel" id="dialogCancel" data-i18n="cancel">إلغاء</button>
+        <button class="dialog-confirm" id="dialogConfirm">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- ===== SCREENS ===== -->
+
+  <!-- ─── DASHBOARD ─── -->
+  <div class="screen active" id="screen-dashboard">
+    <div class="balance-card" onclick="showScreen('addmoney')">
+      <div class="balance-label" data-i18n="balanceLabel">رصيدك الحالي</div>
+      <div>
+        <span class="balance-amount" id="balanceDisplay">12,500</span>
+        <span class="balance-currency" data-i18n="sar">ر.س</span>
+      </div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-label" data-i18n="monthlyTransfer">التحويلات الشهرية</div>
+        <div class="stat-value" id="monthlyTransfers">₿ 0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label" data-i18n="activeQattat">القطات النشطة</div>
+        <div class="stat-value" id="activeQattatCount">0</div>
+      </div>
+    </div>
+
+    <div class="quick-actions">
+      <div class="quick-btn" onclick="showScreen('addmoney')">
+        <i class="fa-solid fa-circle-plus"></i>
+        <span data-i18n="deposit">إيداع</span>
+      </div>
+      <div class="quick-btn" onclick="showScreen('transfer')">
+        <i class="fa-solid fa-arrow-right-arrow-left"></i>
+        <span data-i18n="transfer">تحويل</span>
+      </div>
+      <div class="quick-btn" onclick="showScreen('qattah')">
+        <i class="fa-solid fa-users"></i>
+        <span data-i18n="qattat">قطات</span>
+      </div>
+    </div>
+
+    <div class="section-header">
+      <h3 data-i18n="upcomingTransfers">التحويلات القادمة</h3>
+      <button id="toggleUpcomingBtn" onclick="toggleUpcoming()" data-i18n="viewAll">عرض الكل</button>
+    </div>
+    <div id="upcomingList"></div>
+
+    <div class="section-header mt-20">
+      <h3 data-i18n="previousTransfers">التحويلات السابقة</h3>
+      <button onclick="togglePrevTransfers()">
+        <i class="fa-solid fa-chevron-down chevron-icon" id="prevChevron"></i>
+      </button>
+    </div>
+    <div id="prevTransfersList" style="display:none"></div>
+  </div>
+
+  <!-- ─── TRANSFER ─── -->
+  <div class="screen" id="screen-transfer">
+    <h2 class="fw-700 fs-14 mb-16 text-body" data-i18n="newTransfer">تحويل جديد</h2>
+
+    <div class="form-group">
+      <label data-i18n="fromBank">من البنك</label>
+      <select id="fromBank">
+        <option value="alrajhi" data-i18n="bankAlrajhi">الراجحي</option>
+        <option value="ahli" data-i18n="bankAhli">الأهلي السعودي</option>
+        <option value="riyadh" data-i18n="bankRiyadh">الرياض</option>
+        <option value="jazira" data-i18n="bankJazira">الجزيرة</option>
+        <option value="inma" data-i18n="bankInma">الإنماء</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label data-i18n="toBank">إلى البنك</label>
+      <select id="toBank">
+        <option value="alrajhi" data-i18n="bankAlrajhi">الراجحي</option>
+        <option value="ahli" data-i18n="bankAhli">الأهلي السعودي</option>
+        <option value="riyadh" data-i18n="bankRiyadh">الرياض</option>
+        <option value="jazira" data-i18n="bankJazira">الجزيرة</option>
+        <option value="inma" data-i18n="bankInma">الإنماء</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label data-i18n="amount">المبلغ</label>
+      <input type="number" id="transferAmount" placeholder="0" min="1">
+    </div>
+
+    <div class="form-group">
+      <label data-i18n="frequency">التكرار</label>
+      <div class="freq-grid">
+        <div class="freq-btn active" data-value="once" onclick="selectFreq(this)"><span data-i18n="once">مرة واحدة</span></div>
+        <div class="freq-btn" data-value="weekly" onclick="selectFreq(this)"><span data-i18n="weekly">أسبوعي</span></div>
+        <div class="freq-btn" data-value="monthly" onclick="selectFreq(this)"><span data-i18n="monthly">شهري</span></div>
+        <div class="freq-btn" data-value="custom" onclick="selectFreq(this)"><span data-i18n="custom">مخصص</span></div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label data-i18n="startDate">تاريخ البداية</label>
+      <input type="date" id="startDate">
+    </div>
+    <div class="form-group">
+      <label data-i18n="endDate">تاريخ النهاية</label>
+      <input type="date" id="endDate">
+    </div>
+
+    <button class="btn-primary" onclick="handleCreateTransfer()"><span data-i18n="confirmTransfer">تأكيد التحويل</span></button>
+  </div>
+
+  <!-- ─── QATTAH ─── -->
+  <div class="screen" id="screen-qattah">
+    <div id="qattahListView">
+      <div class="section-header">
+        <h3 data-i18n="qattatGroups">مجموعات القطات</h3>
+        <button onclick="showQattahCreate()" style="background:var(--brand);color:#fff;border:none;padding:8px 16px;border-radius:var(--radius-sm);font-family:'Tajawal',sans-serif;font-size:13px;font-weight:500;cursor:pointer;min-height:44px">
+          <i class="fa-solid fa-plus"></i> <span data-i18n="newGroup">جديدة</span>
+        </button>
+      </div>
+      <div id="qattahList"></div>
+    </div>
+
+    <div id="qattahDetailView" style="display:none">
+      <div class="qattah-detail-header">
+        <button onclick="showQattahList()"><i class="fa-solid fa-arrow-right"></i></button>
+        <h3 class="fw-700 text-body" id="qattahDetailName">-</h3>
+      </div>
+      <div class="stat-card mb-16">
+        <div class="stat-label" data-i18n="progress">التقدم</div>
+        <div class="stat-value" id="qattahDetailProgress">0 / 0</div>
+        <div class="qattah-progress mt-8"><div class="qattah-progress-bar" id="qattahDetailBar" style="width:0%"></div></div>
+      </div>
+      <div class="section-header"><h3 data-i18n="members">الأعضاء</h3></div>
+      <div id="qattahMembersList"></div>
+      <button class="add-member-btn mt-12" onclick="openContactSheetForQattah()">
+        <i class="fa-solid fa-user-plus"></i> <span data-i18n="addFromContacts">إضافة من جهات الاتصال</span>
+      </button>
+    </div>
+
+    <div id="qattahCreateView" style="display:none">
+      <div class="qattah-detail-header">
+        <button onclick="showQattahList()"><i class="fa-solid fa-arrow-right"></i></button>
+        <h3 class="fw-700 text-body" data-i18n="createGroup">إنشاء مجموعة</h3>
+      </div>
+      <div class="form-group">
+        <label data-i18n="groupName">اسم المجموعة</label>
+        <input type="text" id="qattahGroupName" placeholder="">
+      </div>
+      <div class="form-group">
+        <label data-i18n="targetAmount">المبلغ المستهدف</label>
+        <input type="number" id="qattahTarget" placeholder="0" min="1">
+      </div>
+      <div class="form-group">
+        <label data-i18n="members">الأعضاء</label>
+        <div id="qattahNewMembers"></div>
+        <button class="add-member-btn" onclick="addNewMemberRow()">
+          <i class="fa-solid fa-plus"></i> <span data-i18n="addMember">إضافة عضو</span>
+        </button>
+        <button class="btn-secondary mt-8" onclick="openContactSheetForQattahNew()">
+          <i class="fa-solid fa-address-book"></i> <span data-i18n="fromContacts">من جهات الاتصال</span>
+        </button>
+      </div>
+      <button class="btn-primary" onclick="handleCreateQattahGroup()"><span data-i18n="createGroupBtn">إنشاء المجموعة</span></button>
+    </div>
+  </div>
+
+  <!-- ─── SUBSCRIPTION ─── -->
+  <div class="screen" id="screen-subscription">
+    <h2 class="fw-700 fs-14 mb-16 text-body" data-i18n="subscription">الاشتراك</h2>
+
+    <div class="sub-card" id="currentPlanCard">
+      <div class="fw-500 text-secondary mb-8" data-i18n="currentPlan">الخطة الحالية</div>
+      <div class="sub-price">0 <span data-i18n="sarMonth">ر.س/شهر</span></div>
+      <div class="fw-500 text-body mt-8" data-i18n="freePlan">المجانية</div>
+      <div class="sub-feature mt-12"><i class="fa-solid fa-check"></i> <span data-i18n="fFreeTransfer">5 تحويلات مجانية شهرياً</span></div>
+      <div class="sub-feature"><i class="fa-solid fa-check"></i> <span data-i18n="fOneQattah">مجموعة قطات واحدة</span></div>
+      <div class="sub-feature"><i class="fa-solid fa-check"></i> <span data-i18n="fBasicSupport">دعم أساسي</span></div>
+    </div>
+
+    <div class="sub-card premium" id="premiumPlanCard">
+      <div class="sub-badge" data-i18n="mostRequested">الأكثر طلباً</div>
+      <div class="fw-500 text-secondary mb-8" data-i18n="premiumPlan">المميزة</div>
+      <div class="sub-price">9 <span data-i18n="sarMonth">ر.س/شهر</span></div>
+      <div class="sub-feature mt-12"><i class="fa-solid fa-check"></i> <span data-i18n="fUnlimitedTransfer">تحويلات غير محدودة</span></div>
+      <div class="sub-feature"><i class="fa-solid fa-check"></i> <span data-i18n="fUnlimitedQattah">مجموعات قطات غير محدودة</span></div>
+      <div class="sub-feature"><i class="fa-solid fa-check"></i> <span data-i18n="fPrioritySupport">دعم أولوي</span></div>
+      <div class="sub-feature"><i class="fa-solid fa-check"></i> <span data-i18n="fAnalytics">تحليلات متقدمة</span></div>
+      <div class="sub-feature"><i class="fa-solid fa-check"></i> <span data-i18n="fNoAds">بدون إعلانات</span></div>
+      <button class="btn-primary mt-12" id="upgradeBtn" onclick="handleUpgrade()"><span data-i18n="upgrade">ترقية (9 ر.س/شهر)</span></button>
+      <div id="upgradedBadge" style="display:none;text-align:center;padding:12px;color:#22C55E;font-weight:700;font-size:15px"><i class="fa-solid fa-check-circle"></i> <span data-i18n="upgraded">تم الترقية ✓</span></div>
+    </div>
+  </div>
+
+  <!-- ─── PROFILE ─── -->
+  <div class="screen" id="screen-profile">
+    <div class="profile-header" style="position:relative">
+      <button onclick="navigateTo('dashboard')" style="position:absolute;top:16px;left:16px;background:none;border:none;color:#fff;font-size:22px;cursor:pointer;padding:8px;min-height:44px;min-width:44px"><i class="fa-solid fa-xmark"></i></button>
+      <div class="profile-avatar">أ</div>
+      <div class="profile-name" id="profileNameDisplay">أحمد محمد</div>
+      <div class="profile-phone" id="profilePhoneDisplay">+966 55 123 4567</div>
+    </div>
+
+    <div class="profile-section">
+      <h4 data-i18n="contactInfo">معلومات الاتصال</h4>
+      <div class="profile-row">
+        <span class="pr-label"><i class="fa-solid fa-mobile-screen-button"></i> <span data-i18n="mobile">الجوال</span></span>
+        <span class="pr-value" id="profilePhoneRow">+966 55 123 4567</span>
+      </div>
+      <div class="profile-row">
+        <span class="pr-label"><i class="fa-solid fa-envelope"></i> <span data-i18n="email">البريد</span></span>
+        <span class="pr-value" id="profileEmailRow">ahmed@example.com</span>
+      </div>
+    </div>
+
+    <div class="profile-section">
+      <h4 data-i18n="settings">الإعدادات</h4>
+      <div class="profile-row">
+        <span class="pr-label"><i class="fa-solid fa-bell"></i> <span data-i18n="notifications">الإشعارات</span></span>
+        <div class="toggle-switch on" id="notifToggle" onclick="toggleSwitch('notif')"></div>
+      </div>
+      <div class="profile-row">
+        <span class="pr-label"><i class="fa-solid fa-language"></i> <span data-i18n="language">اللغة</span></span>
+        <div style="display:flex;gap:6px">
+          <button class="lang-btn active" id="langAr" onclick="switchLang('ar')">العربية</button>
+          <button class="lang-btn" id="langEn" onclick="switchLang('en')">English</button>
+        </div>
+      </div>
+      <div class="profile-row">
+        <span class="pr-label"><i class="fa-solid fa-moon"></i> <span data-i18n="darkMode">الوضع الداكن</span></span>
+        <div class="toggle-switch" id="darkToggle" onclick="toggleSwitch('dark')"></div>
+      </div>
+    </div>
+
+    <div class="profile-section">
+      <h4 data-i18n="privacySecurity">الخصوصية والأمان</h4>
+      <div class="profile-row"><span class="pr-label"><i class="fa-solid fa-shield-halved"></i> <span data-i18n="privacyPolicy">سياسة الخصوصية</span></span> <i class="fa-solid fa-chevron-left text-muted"></i></div>
+      <div class="profile-row"><span class="pr-label"><i class="fa-solid fa-lock"></i> <span data-i18n="security">الأمان</span></span> <i class="fa-solid fa-chevron-left text-muted"></i></div>
+    </div>
+
+    <div class="profile-section">
+      <div class="profile-row" onclick="showScreen('support')">
+        <span class="pr-label"><i class="fa-solid fa-headset"></i> <span data-i18n="customerService">خدمة العملاء</span></span>
+        <i class="fa-solid fa-chevron-left text-muted"></i>
+      </div>
+      <div class="profile-row" style="border-bottom:none">
+        <span class="pr-label" style="color:#EF4444"><i class="fa-solid fa-arrow-right-from-bracket" style="color:#EF4444"></i> <span data-i18n="logout">تسجيل الخروج</span></span>
+      </div>
+      <div class="text-center mt-12 text-muted fs-12" data-i18n="version">الإصدار ١.٠.٠</div>
+    </div>
+  </div>
+
+  <!-- ─── SUPPORT ─── -->
+  <div class="screen" id="screen-support">
+    <h2 class="fw-700 fs-14 mb-16 text-body" data-i18n="customerService">خدمة العملاء</h2>
+
+    <div class="support-grid">
+      <div class="support-card" onclick="toast(t('callSupportMsg'),'info')">
+        <i class="fa-solid fa-phone"></i>
+        <span data-i18n="call">اتصال</span>
+      </div>
+      <div class="support-card" onclick="toast(t('whatsappMsg'),'info')">
+        <i class="fa-brands fa-whatsapp"></i>
+        <span>واتساب</span>
+      </div>
+      <div class="support-card" onclick="toast(t('emailSupportMsg'),'info')">
+        <i class="fa-solid fa-envelope"></i>
+        <span data-i18n="email">بريد</span>
+      </div>
+      <div class="support-card" onclick="toast(t('liveSupportMsg'),'info')">
+        <i class="fa-solid fa-headset"></i>
+        <span data-i18n="liveSupport">مساعد مباشر</span>
+      </div>
+    </div>
+
+    <h3 class="fw-600 fs-14 mb-12 text-body" data-i18n="faq">الأسئلة الشائعة</h3>
+    <div id="faqList"></div>
+
+    <h3 class="fw-600 fs-14 mb-12 mt-20 text-body" data-i18n="contactForm">نموذج التواصل</h3>
+    <div class="form-group">
+      <label data-i18n="name">الاسم</label>
+      <input type="text" id="supportName" placeholder="">
+    </div>
+    <div class="form-group">
+      <label data-i18n="email">البريد</label>
+      <input type="email" id="supportEmail" placeholder="">
+    </div>
+    <div class="form-group">
+      <label data-i18n="message">الرسالة</label>
+      <textarea id="supportMsg" placeholder=""></textarea>
+    </div>
+    <button class="btn-primary" onclick="handleSupportSubmit()"><span data-i18n="send">إرسال</span></button>
+  </div>
+
+  <!-- ─── ADD MONEY ─── -->
+  <div class="screen" id="screen-addmoney">
+    <h2 class="fw-700 fs-14 mb-16 text-body" data-i18n="deposit">إيداع</h2>
+
+    <div class="form-group">
+      <label data-i18n="amount">المبلغ</label>
+      <input type="number" id="depositAmount" value="500" min="1">
+    </div>
+
+    <div class="amount-presets">
+      <div class="amount-preset" data-val="100" onclick="selectAmountPreset(this)">100</div>
+      <div class="amount-preset active" data-val="500" onclick="selectAmountPreset(this)">500</div>
+      <div class="amount-preset" data-val="1000" onclick="selectAmountPreset(this)">1,000</div>
+      <div class="amount-preset" data-val="5000" onclick="selectAmountPreset(this)">5,000</div>
+    </div>
+
+    <div class="payment-methods">
+      <div class="payment-method active" onclick="selectPayment(this,'mada')">
+        <div class="pm-radio"></div>
+        <span class="pm-label">مدى</span>
+        <i class="pm-icon fa-regular fa-credit-card"></i>
+      </div>
+      <div class="payment-method" onclick="selectPayment(this,'visa')">
+        <div class="pm-radio"></div>
+        <span class="pm-label">فيزا</span>
+        <i class="pm-icon fa-brands fa-cc-visa"></i>
+      </div>
+      <div class="payment-method" onclick="selectPayment(this,'applepay')">
+        <div class="pm-radio"></div>
+        <span class="pm-label">Apple Pay</span>
+        <i class="pm-icon fa-brands fa-apple-pay"></i>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="handleDeposit()"><span data-i18n="confirmDeposit">تأكيد الإيداع</span></button>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="nav-item active" data-screen="dashboard" onclick="navigateTo('dashboard')">
+      <i class="fa-solid fa-house"></i>
+      <span data-i18n="navHome">الرئيسية</span>
+    </button>
+    <button class="nav-item" data-screen="transfer" onclick="navigateTo('transfer')">
+      <i class="fa-solid fa-arrow-right-arrow-left"></i>
+      <span data-i18n="navTransfer">تحويل</span>
+    </button>
+    <button class="nav-item" data-screen="qattah" onclick="navigateTo('qattah')">
+      <i class="fa-solid fa-users"></i>
+      <span data-i18n="navQattat">القطات</span>
+    </button>
+    <button class="nav-item" data-screen="subscription" onclick="navigateTo('subscription')">
+      <i class="fa-regular fa-gem"></i>
+      <span data-i18n="navSubscription">الاشتراك</span>
+    </button>
+    <button class="nav-item" data-screen="profile" onclick="navigateTo('profile')">
+      <i class="fa-regular fa-user"></i>
+      <span data-i18n="navProfile">الملف الشخصي</span>
+    </button>
+  </nav>
+
+</div>
+
+<script src="app.js"></script>
+
+</body>
+</html>
